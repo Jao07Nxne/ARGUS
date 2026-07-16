@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+{% block title %}Scan History – ARGUS{% endblock %}
+
+{% block head_extra %}
+<style>
+  .job-id-short {
+    font-family: 'Courier New', monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.03em;
+  }
+  .badge-verified   { background: rgba(25,135,84,.2);  color: #2ea87e; border: 1px solid rgba(25,135,84,.35); }
+  .badge-unverified { background: rgba(220,53,69,.15); color: #e06370; border: 1px solid rgba(220,53,69,.3);  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+  <h2 class="fw-bold mb-0">
+    <i class="bi bi-clock-history text-primary me-2"></i>Scan History
+  </h2>
+  <div class="d-flex gap-2 align-items-center">
+    <div id="bulkActions" class="d-none me-3">
+      <span class="text-muted small me-2" id="selectedCount">0 selected</span>
+      <button class="btn btn-sm btn-outline-danger" onclick="deleteSelected()">
+        <i class="bi bi-trash-fill me-1"></i>Delete Selected
+      </button>
+    </div>
+    <button class="btn btn-sm btn-danger" onclick="clearAllHistory()">
+      <i class="bi bi-trash3 me-1"></i>Clear All History
+    </button>
+    <span class="badge bg-secondary fs-6">{{ total_jobs }} total scans</span>
+  </div>
+</div>
+
+{% if jobs %}
+<div class="card shadow-sm mb-4">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover table-sm align-middle mb-0">
+        <thead>
+          <tr class="small text-uppercase opacity-75">
+            <th class="ps-3 py-2" style="width: 40px;">
+              <input type="checkbox" class="form-check-input" id="selectAll" onclick="toggleAll(this)">
+            </th>
+            <th class="py-2">Job ID</th>
+            <th class="py-2">Mode</th>
+            <th class="py-2">Image</th>
+            <th class="py-2">Vuln (Crit / High / Total)</th>
+            <th class="py-2">Build (Compat)</th>
+            <th class="py-2">Build (Strict)</th>
+            <th class="py-2">Date</th>
+            <th class="py-2 pe-3">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for job in jobs %}
+          <tr>
+            <td class="ps-3">
+              <input type="checkbox" class="form-check-input job-checkbox" value="{{ job.job_id }}" onclick="updateBulkUI()">
+            </td>
+            <td>
+              <span class="job-id-short" title="{{ job.job_id }}">
+                {{ job.job_id[:12] }}&hellip;
+              </span>
+            </td>
+            <td>
+              {% if job.mode == 'fix' or job.mode == 'fix_benchmark' %}
+                <span class="badge rounded-pill bg-primary bg-opacity-25 text-primary border border-primary border-opacity-25">
+                  <i class="bi bi-wrench me-1"></i>Auto-Fixer
+                </span>
+              {% else %}
+                <span class="badge rounded-pill bg-warning bg-opacity-25 text-warning border border-warning border-opacity-25">
+                  <i class="bi bi-stars me-1"></i>Generator
+                </span>
+              {% endif %}
+            </td>
+            <td class="font-monospace small">{{ job.image }}</td>
+            <td>
+              <span class="me-1">
+                <span class="badge bg-danger">{{ job.critical }} C</span>
+              </span>
+              <span class="me-1">
+                <span class="badge bg-warning text-dark">{{ job.high }} H</span>
+              </span>
+              <span class="text-body-secondary small">/ {{ job.total }}</span>
+            </td>
+            
+            <td>
+              {% set is_compat_verified = job.verified_compat if (job.verified_compat is defined and job.verified_compat is not none) else job.verified %}
+              
+              {% if is_compat_verified %}
+                <span class="badge badge-verified" title="Compatibility Mode">
+                  <i class="bi bi-patch-check me-1"></i>Verified
+                </span>
+              {% else %}
+                <span class="badge badge-unverified" title="Compatibility Mode">
+                  <i class="bi bi-exclamation-triangle me-1"></i>Unverified
+                </span>
+              {% endif %}
+            </td>
+
+            <td>
+                
+                {% set is_strict_verified = job.verified_strict if (job.verified_strict is defined and job.verified_strict is not none) else job.verified %}
+                
+                {% if is_strict_verified %}
+                  <span class="badge badge-verified" title="Strict Security Mode">
+                    <i class="bi bi-patch-check me-1"></i>Verified
+                  </span>
+                {% else %}
+                  <span class="badge badge-unverified" title="Strict Security Mode">
+                    <i class="bi bi-exclamation-triangle me-1"></i>Unverified
+                  </span>
+                {% endif %}
+            </td>
+
+            <td class="small text-body-secondary text-nowrap" data-utc-timestamp="{{ job.created or '' }}">
+              {{ job.created or '—' }}
+            </td>
+            <td class="pe-3">
+              <div class="d-flex gap-1 flex-nowrap">
+                <a href="/report?job_id={{ job.job_id }}"
+                   class="btn btn-sm btn-outline-primary"
+                   title="View Report">
+                  <i class="bi bi-file-earmark-text"></i>
+                  <span class="d-none d-xl-inline ms-1">View Report</span>
+                </a>
+                <button
+                  class="btn btn-sm btn-outline-danger"
+                  title="Delete this job record"
+                  onclick="deleteJob('{{ job.job_id }}')">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Pagination -->
+{% if total_pages > 1 %}
+<nav aria-label="Scan history pagination" class="mb-5">
+  <ul class="pagination justify-content-center">
+    <li class="page-item {{ 'disabled' if current_page == 1 }}">
+      <a class="page-link" href="{{ url_for('history', page=current_page-1) }}" aria-label="Previous">
+        <span aria-hidden="true">&laquo;</span>
+      </a>
+    </li>
+    
+    {% set start_page = [1, current_page - 2] | max %}
+    {% set end_page = [total_pages, start_page + 4] | min %}
+    {% if end_page - start_page < 4 %}
+      {% set start_page = [1, end_page - 4] | max %}
+    {% endif %}
+
+    {% for p in range(start_page, end_page + 1) %}
+    <li class="page-item {{ 'active' if p == current_page }}">
+      <a class="page-link" href="{{ url_for('history', page=p) }}">{{ p }}</a>
+    </li>
+    {% endfor %}
+    
+    <li class="page-item {{ 'disabled' if current_page == total_pages }}">
+      <a class="page-link" href="{{ url_for('history', page=current_page+1) }}" aria-label="Next">
+        <span aria-hidden="true">&raquo;</span>
+      </a>
+    </li>
+  </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<div class="card shadow-sm">
+  <div class="card-body text-center py-5">
+    <i class="bi bi-inbox fs-1 opacity-25 d-block mb-3"></i>
+    <h5 class="fw-semibold mb-1">No scan history found</h5>
+    <p class="text-body-secondary mb-4">
+      Run your first scan using <strong>Auto-Fixer</strong> or <strong>Smart Generator</strong>.
+    </p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary">
+      <i class="bi bi-house me-2"></i>Go to Home
+    </a>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function deleteJob(jobId) {
+  if (!confirm('Delete this scan record? This cannot be undone.')) return;
+  try {
+    const res = await fetch(`/api/delete/${jobId}`, { method: 'POST' });
+    if (res.ok) {
+      location.reload();
+    } else {
+      const data = await res.json().catch(() => ({}));
+      alert('Delete failed: ' + (data.error || res.statusText));
+    }
+  } catch (e) {
+    alert('Network error: ' + e.message);
+  }
+}
+
+function toggleAll(source) {
+  const checkboxes = document.querySelectorAll('.job-checkbox');
+  checkboxes.forEach(cb => cb.checked = source.checked);
+  updateBulkUI();
+}
+
+function updateBulkUI() {
+  const checkboxes = document.querySelectorAll('.job-checkbox:checked');
+  const bulkActions = document.getElementById('bulkActions');
+  const selectedCount = document.getElementById('selectedCount');
+  
+  if (checkboxes.length > 0) {
+    bulkActions.classList.remove('d-none');
+    selectedCount.textContent = `${checkboxes.length} selected`;
+  } else {
+    bulkActions.classList.add('d-none');
+    document.getElementById('selectAll').checked = false;
+  }
+}
+
+async function deleteSelected() {
+  const selected = Array.from(document.querySelectorAll('.job-checkbox:checked')).map(cb => cb.value);
+  if (selected.length === 0) return;
+  
+  if (!confirm(`Delete ${selected.length} selected records? This cannot be undone.`)) return;
+  
+  try {
+    const res = await fetch('/api/bulk-delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ job_ids: selected })
+    });
+    if (res.ok) {
+      location.reload();
+    } else {
+      alert('Bulk delete failed');
+    }
+  } catch (e) {
+    alert('Network error: ' + e.message);
+  }
+}
+
+async function clearAllHistory() {
+  if (!confirm('CRITICAL: This will delete ALL scan history across all pages. Are you sure?')) return;
+  if (!confirm('Final confirmation: Delete EVERYTHING?')) return;
+  
+  try {
+    const res = await fetch('/api/clear-history', { method: 'POST' });
+    if (res.ok) {
+      location.reload();
+    } else {
+      alert('Clear history failed');
+    }
+  } catch (e) {
+    alert('Network error: ' + e.message);
+  }
+}
+
+function convertTimestampsToLocal() {
+  document.querySelectorAll('[data-utc-timestamp]').forEach(el => {
+    const utcString = el.getAttribute('data-utc-timestamp');
+    if (!utcString || utcString.trim() === '') return;
+    try {
+      const isoString = utcString.endsWith('Z') ? utcString : utcString + 'Z';
+      const date = new Date(isoString);
+      if (isNaN(date.getTime())) return;
+      const localString = date.toLocaleString(undefined, {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit',
+        hour12: false
+      });
+      el.textContent = localString;
+    } catch (e) {}
+  });
+}
+document.addEventListener('DOMContentLoaded', convertTimestampsToLocal);
+</script>
+{% endblock %}

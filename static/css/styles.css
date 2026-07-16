@@ -1,0 +1,137 @@
+/* ============================================================
+   Container Guardian Platform – Custom Styles
+   Works on top of Bootstrap 5.3 with data-bs-theme dark/light
+   ============================================================ */
+
+/* ---------- Root tokens ---------- */
+:root {
+  --cgp-sidebar-width: 230px;
+  --cgp-transition: 0.25s ease;
+}
+
+/* ---------- Body ---------- */
+body {
+  font-size: 0.9375rem;
+}
+
+/* ---------- Navbar ---------- */
+#mainNavbar {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+[data-bs-theme="dark"] #mainNavbar {
+  background: rgba(13, 17, 23, 0.92) !important;
+  border-bottom: 1px solid rgba(255,255,255,.07);
+}
+[data-bs-theme="light"] #mainNavbar {
+  background: rgba(255,255,255, 0.92) !important;
+  border-bottom: 1px solid rgba(0,0,0,.08);
+}
+
+/* ---------- Sidebar ---------- */
+#sidebar {
+  transition: width var(--cgp-transition);
+  min-height: calc(100vh - 56px);
+  position: sticky;
+  top: 56px;
+  align-self: flex-start;
+  height: calc(100vh - 56px);
+  overflow-y: auto;
+}
+
+[data-bs-theme="dark"] #sidebar {
+  background: #0d1117;
+}
+[data-bs-theme="light"] #sidebar {
+  background: #f8f9fa;
+}
+
+#sidebar .nav-link {
+  border-radius: 0.4rem;
+  font-size: 0.875rem;
+  transition: background var(--cgp-transition);
+}
+
+#sidebar .nav-link:hover,
+#sidebar .nav-link.active {
+  background: rgba(25, 135, 84, .18);
+  color: #2ea87e;
+}
+
+.sidebar-section-label {
+  letter-spacing: 0.08em;
+}
+
+/* ---------- Cards ---------- */
+.card {
+  border-width: 1px;
+  transition: box-shadow var(--cgp-transition);
+}
+
+[data-bs-theme="dark"] .card {
+  background: #161b22;
+  border-color: rgba(255,255,255,.08);
+}
+[data-bs-theme="dark"] .card-header {
+  background: #0d1117;
+  border-bottom-color: rgba(255,255,255,.07);
+}
+
+/* ---------- Tables ---------- */
+[data-bs-theme="dark"] .table {
+  --bs-table-bg: #161b22;
+  --bs-table-hover-bg: rgba(255,255,255,.04);
+  --bs-table-striped-bg: rgba(255,255,255,.025);
+}
+
+/* ---------- Drop zone ---------- */
+#dropZone {
+  transition: background var(--cgp-transition), border-color var(--cgp-transition);
+  overflow: hidden; /* prevent the invisible file input from overflowing and blocking tab clicks */
+}
+
+#dropZone:hover,
+#dropZone.drag-over {
+  background: rgba(25, 135, 84, .08);
+  border-color: #198754 !important;
+}
+
+/* ---------- Spinning gear icon ---------- */
+@keyframes spin {
+  from { transform: rotate(0deg);   }
+  to   { transform: rotate(360deg); }
+}
+.spin-icon {
+  display: inline-block;
+  animation: spin 1.4s linear infinite;
+}
+
+/* ---------- Scrollbar (Webkit) ---------- */
+::-webkit-scrollbar        { width: 6px; height: 6px; }
+::-webkit-scrollbar-track  { background: transparent; }
+::-webkit-scrollbar-thumb  { background: rgba(128,128,128,.35); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(128,128,128,.55); }
+
+/* ---------- Footer ---------- */
+footer {
+  font-size: 0.78rem;
+}
+
+/* ---------- Responsive – sidebar always visible ---------- */
+/* Removed: sidebar no longer hides on small screens */
+
+/* ---------- Badge tweaks ---------- */
+.badge.bg-light {
+  color: #212529 !important;
+}
+
+/* ---------- Health badge animations ---------- */
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1;   }
+  50%       { opacity: .4; }
+}
+
+.badge-online  { background: #198754 !important; }
+.badge-offline { background: #dc3545 !important; animation: pulse-dot 1.4s ease infinite; }
+.badge-checking{ background: #6c757d !important; }
